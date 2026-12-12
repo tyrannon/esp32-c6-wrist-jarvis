@@ -1,0 +1,6 @@
+axp2101_cfg: the shared AXP2101 battery setup (ULTRON 11-30). Vendored by MOCHI with a pinned hash (MANIFEST.sha256).
+Source of every register fact: X-Powers AXP2101 datasheet V1.0 (Waveshare copy, sha256 e3754322312be3b3bbddba880efa036bd6575d59aac8a58e603608bcbc19a795).
+Rules: detection + VBAT ADC + gauge always on; charger only when allowed (ON, or AUTO = known clock 07:00-21:00 local);
+ICC = largest step <= 0.5C of a known cell (Mochi EHAO 302530 200 mAh -> 100 mA, orb XW 702530 500 mAh -> 200 mA), pre 25/50 mA,
+term 25 mA (enabled), CV 4.2 V, safety timers on; 50H = 0x12 as on Ultron (TS does not gate the charger); every write read back; enable cleared first and set last;
+any failure = charger off; a matching chip sees zero writes. Tests: sh shared/axp2101/tests/run.sh (ASan/UBSan, -Werror).

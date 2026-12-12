@@ -1,0 +1,9 @@
+waveshare__esp32_c6_touch_amoled_2_06: Waveshare BSP 2.x copied from managed_components on 12-04. A project component
+overrides the managed one.
+The ONE change (watch 0.5.1) is the buffer split, a comment in bsp_display_lcd_init: sw_rotate is true as upstream
+(she can turn the screen: LVGL software rotation through esp_lvgl_port), and sdkconfig.defaults sets
+CONFIG_BSP_DISPLAY_LVGL_BUF_HEIGHT=30, so the draw buffer (410 x 30 x 2 B = 24,600 B) plus esp_lvgl_port's rotation
+buffer (the same size) equal the single 60-line buffer (49,200 B) of 0.4.1..0.5.0. Net heap unchanged; Wi-Fi needs
+the rest (watch 0.4.1: the radio stopped itself at 11.6 KB free when a third 49 KB buffer sat unused).
+History: 0.4.1..0.5.0 had sw_rotate = false here and BUF_HEIGHT=60.
+To update: copy the new managed version here; the code is upstream's, only keep BUF_HEIGHT=30 in sdkconfig.defaults.

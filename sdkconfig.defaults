@@ -1,0 +1,102 @@
+CONFIG_IDF_TARGET="esp32c6"
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+CONFIG_BSP_I2C_NUM=0
+
+CONFIG_FREERTOS_HZ=1000
+CONFIG_LV_USE_CLIB_MALLOC=y
+CONFIG_LV_USE_CLIB_STRING=y
+CONFIG_LV_USE_CLIB_SPRINTF=y
+CONFIG_LV_DEF_REFR_PERIOD=33
+CONFIG_LV_OS_FREERTOS=y
+CONFIG_LV_DRAW_SW_DRAW_UNIT_CNT=2
+CONFIG_LV_ATTRIBUTE_FAST_MEM_USE_IRAM=y
+# Fonts in use: 14 (small labels), 20 (date, bottom labels, card buttons), 28 ("Done for today"), 48 (time)
+CONFIG_LV_FONT_MONTSERRAT_14=y
+CONFIG_LV_FONT_MONTSERRAT_20=y
+CONFIG_LV_FONT_MONTSERRAT_28=y
+CONFIG_LV_FONT_MONTSERRAT_48=y
+CONFIG_LV_TXT_BREAK_CHARS=" ,.;:-_"
+CONFIG_LV_USE_SYSMON=n
+CONFIG_LV_USE_PERF_MONITOR=n
+CONFIG_LV_USE_DEMO_WIDGETS=n
+CONFIG_LV_USE_DEMO_BENCHMARK=n
+CONFIG_LV_USE_DEMO_RENDER=n
+CONFIG_LV_USE_DEMO_SCROLL=n
+CONFIG_LV_USE_DEMO_STRESS=n
+CONFIG_LV_USE_DEMO_TRANSFORM=n
+CONFIG_LV_USE_DEMO_MUSIC=n
+CONFIG_LV_USE_DEMO_FLEX_LAYOUT=n
+CONFIG_LV_USE_DEMO_MULTILANG=n
+CONFIG_LV_BUILD_EXAMPLES=n
+CONFIG_IDF_EXPERIMENTAL_FEATURES=y
+
+# 0.2.0: capture
+# The cable protocol reads and writes the USB-Serial-JTAG port through its driver (main/console.c).
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# The clips live in the "storage" SPIFFS partition; the first boot formats it.
+CONFIG_BSP_SPIFFS_FORMAT_ON_MOUNT_FAIL=y
+# 0.3.0: 8 (a clip being written, one being synced, the cards' results and progress, a deck image coming in, and up
+# to two card images being drawn); the spare ones let SPIFFS remember where the next card's files are.
+CONFIG_BSP_SPIFFS_MAX_FILES=8
+# A BSP call that fails returns its error (and capture says so on screen) instead of aborting into a boot loop.
+CONFIG_BSP_ERROR_CHECK=n
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+# The ESP32-C6 has one I2S port, number 0 (the BSP's default of 1 does not exist on it).
+CONFIG_BSP_I2S_NUM=0
+
+# 0.3.0: cards
+# LVGL reads the card images from the storage itself: its POSIX file driver as drive "S:" (83 = 'S'), so an image is
+# "S:/spiffs/t/<id>_w.bin". No read cache: main/card_image.c reads one pixel row at a time.
+CONFIG_LV_USE_FS_POSIX=y
+CONFIG_LV_FS_POSIX_LETTER=83
+CONFIG_LV_FS_POSIX_PATH=""
+CONFIG_LV_FS_POSIX_CACHE_SIZE=0
+
+# 0.4.0: Wi-Fi capture sync. RAM comes first on this chip (on the C6 "IRAM" is ordinary RAM, so every *_IRAM_OPT
+# costs heap all day, radio on or off): the smallest sane station, no AP, no enterprise, no WPA3-SAE, no AMPDU.
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=3
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER=y
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=6
+CONFIG_ESP_WIFI_RX_MGMT_BUF_NUM_DEF=5
+CONFIG_ESP_WIFI_MGMT_SBUF_NUM=6
+CONFIG_ESP_WIFI_AMPDU_TX_ENABLED=n
+CONFIG_ESP_WIFI_AMPDU_RX_ENABLED=n
+CONFIG_ESP_WIFI_NVS_ENABLED=n
+CONFIG_ESP_WIFI_IRAM_OPT=n
+CONFIG_ESP_WIFI_EXTRA_IRAM_OPT=n
+CONFIG_ESP_WIFI_RX_IRAM_OPT=n
+CONFIG_ESP_WIFI_SLP_IRAM_OPT=n
+CONFIG_ESP_WIFI_ENABLE_WPA3_SAE=n
+CONFIG_ESP_WIFI_ENABLE_WPA3_OWE_STA=n
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
+CONFIG_ESP_WIFI_ENTERPRISE_SUPPORT=n
+CONFIG_ESP_WIFI_MBEDTLS_TLS_CLIENT=n
+CONFIG_ESP_WIFI_11KV_SUPPORT=n
+CONFIG_ESP_WIFI_MBO_SUPPORT=n
+CONFIG_ESP_WIFI_SW_COEXIST_ENABLE=n
+# A small lwIP: one TCP connection to the Mac and one mDNS question, IPv4 only.
+CONFIG_LWIP_IPV6=n
+CONFIG_LWIP_DHCPS=n
+CONFIG_LWIP_MAX_SOCKETS=4
+CONFIG_LWIP_MAX_ACTIVE_TCP=4
+CONFIG_LWIP_MAX_LISTENING_TCP=2
+CONFIG_LWIP_MAX_UDP_PCBS=4
+CONFIG_LWIP_TCP_SND_BUF_DEFAULT=2880
+CONFIG_LWIP_TCP_WND_DEFAULT=2880
+CONFIG_LWIP_TCP_RECVMBOX_SIZE=6
+CONFIG_LWIP_UDP_RECVMBOX_SIZE=6
+CONFIG_LWIP_TCPIP_RECVMBOX_SIZE=16
+# mbedTLS is used for vlink only (X25519, AES-256-GCM, SHA-256) and by the WPA2 join: no certificates.
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=n
+# 0.4.0 RAM: the BSP gives LVGL a 410 x 100 line draw buffer (82 KB) and, because it asks for software rotation, a
+# second one of the same size that is never used (the screen is not rotated): 164 KB. 60 lines = 2 x 49 KB, which
+# hands about 65 KB back to the heap for the radio. The screen is drawn in 9 strips instead of 5.
+# 0.5.1: she can turn the screen, so the BSP asks for software rotation again and esp_lvgl_port keeps a rotation buffer
+# as big as the draw buffer. 30 lines: 24,600 B draw + 24,600 B rotation = the 49,200 B of 0.4.1..0.5.0 (one 60-line
+# buffer, no rotation). Net heap unchanged. The screen is drawn in 17 strips upright (24 lines of 502 sideways).
+CONFIG_BSP_DISPLAY_LVGL_BUF_HEIGHT=30

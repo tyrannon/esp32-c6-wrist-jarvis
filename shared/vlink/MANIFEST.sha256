@@ -1,0 +1,7 @@
+# crypto: mbedTLS 3.6.6 as shipped in ESP-IDF v5.5.5 (components/mbedtls); vendor these files unmodified
+8b356a77d05a13f6f62795045ef7cace1057f6e136b1c0706cff3f31b9abac61  vlink.h
+1b1467e13947bb8bd6dedeaeebacf55ada22ad18a7ab80e21aa6620187a35499  vlink.c
+a741f56d30d3592f68ecd30d63c24f7bfd74283aaa8bb594e1bae99096824160  vlink_crypto.h
+893d80d26e9a874e97d9582d9d5a35c495cedb0ad42b10dabbf7be120d9c1a39  vlink_crypto.c
+674dcd0872f958c55cf5b658240d2510618a0699de92d96f30ad9eae5aebe6b6  vlink_internal.h
+913218d3b95421cab4f22f74918dff84d4880fadb5aeffb4f5deb5ad8e615e52  README

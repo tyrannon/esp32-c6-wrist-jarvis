@@ -1,0 +1,3 @@
+Host stand-ins for the few ESP-IDF / BSP headers main/capture.c includes, so tests/test_capture.c can run the REAL
+capture.c (its audio task and its writer task) on the Mac with a scripted microphone. Nothing here is built into
+the firmware.

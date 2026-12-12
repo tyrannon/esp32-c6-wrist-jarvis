@@ -1,0 +1,38 @@
+vlink: OCV1's board side (docs/WIFI_VOICE_DESIGN.md §3), one shared pure module. Owner: Ultron's session (changes go through it). Mochi
+vendors these files UNMODIFIED into firmware/vendor/vlink/ and checks them against MANIFEST.sha256; Ultron does the same.
+
+  vlink.h / vlink.c            Noise_KKpsk0_25519_AESGCM_SHA256 + the record layer + the review's rules (no IDF, no LVGL, no malloc of its own)
+  vlink_crypto.h / .c          the only mbedTLS user: X25519, AES-256-GCM (one keyed context per direction), SHA-256, HMAC-SHA256
+  vlink_internal.h             the raw Noise calls the published vectors need (tests only)
+
+Pinned crypto: mbedTLS 3.6.6, as shipped in ESP-IDF v5.5.5 (components/mbedtls). The boards build vlink_crypto.c with IDF's own mbedtls
+component and config (HARDWARE_AES, GCM_C, ECP_DP_CURVE25519 are on in both firmwares); the host tests build the same sources with
+tests/host_mbedtls_config.h.
+
+Measured on the host (arm64; the boards must measure their own):
+  vl_session_t 1192 B; the handshake's heap peak 1472 B for both sides in one process (freed before returning); kept while open: 1 AES
+  context per direction (about 290 B each); records allocate nothing on the HOST; stack about 4.1 KB for a whole handshake + records at -O2
+  (9.1 KB under ASan). A host handshake makes about 37,000 small allocations (mbedTLS bignums), every one checked: the fault-injection test
+  fails each in turn and none ends in OK with unusable keys, none leaks.
+Found on the board (2026-11-07): ESP-IDF's hardware GCM refuses a NULL input or output even at length 0 (esp_aes_gcm.c, "No input
+supplied"), and the handshake seals an empty payload, so every message 1 failed on Ultron while every host test passed. vlink_crypto.c
+now hands GCM a real 1-byte buffer for "nothing", and the host tests build with -DVLC_STRICT_INPUTS, which refuses NULL exactly as the
+board does (removing the fix fails test_vlink's handshake). Re-vendor (Mochi): these files changed.
+On the boards (JARVIS's review, 2026-10-31), measure rather than trust the host:
+  - ESP-IDF's esp_aes_gcm uses DMA AES, which allocates descriptors/bounce buffers per call: measure the heap around vl_seal/vl_open.
+  - give the HANDSHAKE its own headroom: host 4.1 KB, Xtensa static frames ~1.1 KB without the indirect AES path. Run the session on its own
+    task with at least 6 KB until the board's uxTaskGetStackHighWaterMark says otherwise; never in the link task's WIFI line path.
+  - call vl_init only once the hardware RNG is a true source (after the radio is up); vl_random_fn returns non-zero on failure and the
+    session then fails (no guessed ephemeral key).
+
+Tests (host only; nothing touches a board):
+  VL_PY=<python with tools/voicelink/requirements.txt> sh tests/run.sh
+      cacophony's published vector (byte for byte), every rule (empty payloads, prologue binding, established-after-first-record, a replayed
+      message 1 establishes nothing, replay/reorder/drop/tamper/short/long/empty records end the link, frames, low-order keys refused, keys
+      wiped at Split and at vl_wipe, the record limit), memory (no allocation in steady state, no leaks), stack, fuzz (3000 mutated
+      handshakes, 5000 mutated records), then C <-> Python (noiseprotocol, an independent implementation) over real TCP both ways.
+  python3 tests/mutants.py    each mutant weakens one rule; every one must be killed (17/18 on 2026-10-31; the 18th, the all-zero DH floor,
+                              is equivalent on mbedTLS, which refuses low-order points itself; the test covers all seven published points).
+Board stack (Xtensa gcc 14.2 -O2 -fstack-usage + call graph, host config): handshake calls about 1.1 KB worst, records about 0.5 KB; indirect
+  calls (the AES block function) are not in the graph, so budget 2 KB above the caller and confirm on each board with its high-water mark.
+Regenerate the manifest after any change: python3 tests/manifest.py
